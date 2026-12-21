@@ -169,7 +169,7 @@ void updateDisplay(){
     // "%5.2f" = at least 5 characters wide, 2 decimals, padded with spaces on the left
     snprintf(line, sizeof(line), "%5.2fV,%7.2fmA", smoothVoltage, smoothCurrent);
     // setCursor: https://github.com/johnrickman/LiquidCrystal_I2C/blob/master/LiquidCrystal_I2C.cpp
-    lcd.setCursor(0, 0);
+    lcd.setCursor(0, 0);    
     lcd.print(line);
 
     // \xDF is the degree symbol in the common (A00) HD44780 character ROM:
@@ -178,7 +178,7 @@ void updateDisplay(){
     if(alternateShow == 0){
       snprintf(line, sizeof(line), "%7.1fmW%5.1f\xDF" "C", smoothPower, smoothTemp);
     }else{
-      snprintf(line, sizeof(line), "%7.1fmW%4.0f%%" "RH", smoothPower, smoothHum);
+      snprintf(line, sizeof(line), "%7.1fmW%4.0f%%" "RH ", smoothPower, smoothHum);
     }
     
     lcd.setCursor(0, 1);
