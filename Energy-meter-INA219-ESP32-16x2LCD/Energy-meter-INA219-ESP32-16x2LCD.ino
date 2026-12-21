@@ -21,7 +21,7 @@ volatile bool allowReadSensors = false;
 volatile unsigned long ledBlink = 0;
 volatile unsigned long updateDisplayCounter = 0;
 volatile bool ledStatus = false;
-volatile const unsigned long displayTiming = 30;
+volatile const unsigned long displayTiming = 30; // 30 x 10 mS
 
 class MovingAverage {
   private:

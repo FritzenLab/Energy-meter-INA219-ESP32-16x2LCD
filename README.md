@@ -1,2 +1,90 @@
-# Energy-meter-INA219-ESP32-16x2LCD
-A DC energy meter with INA219, ESP32-C6 and 16x2 LCD display
+# BDPM - Bench DC power monitor
+
+## Project description
+
+This is a DC power monitor, featuring an INA219 current/voltage monitor IC. It features a 16x2 LCD display with i2c backpack (PCF8574AT) and an ESP32-C6 Super Mini Wi-Fi board.
+
+Important initial concept: this INA219 chip is a high-side one. It means that its “VIN+” pin has to be connected straight to your power supply “+” pole. Then its “VIN-” pin goes to the load you want to measure. Look at the diagram I made below.
+
+![how-to-connect-it.png](how-to-connect-it.png)
+
+![20261220_235010.jpg](20261220_235010.jpg)
+
+## Necessary materials and software
+
+- Arduino IDE (I am using version 2.3.11)
+- ESP32 board. Virtually any one will do, but I am using the ESP32-C6 Super Mini I bought on Aliexpress.
+- 16x2 LCD display with PCF8574AT i2c backpack.
+- INA219 power meter board.
+
+## Schematic diagram and assembly
+
+![Energy-meter-INA219-ESP32-16x2LCD-schematic-diagram.png](Energy-meter-INA219-ESP32-16x2LCD-schematic-diagram.png)
+
+**!Important:** I had to make a little modification to the “LCD display + PCF8574 backpack”. Since the LCD needs 5V but the i2c works at 3V3, I had to modify the PCF8574 circuit. Following this backpack schematics [https://einstronic.com/product/pcf8574-i2c-backpack-module/](https://einstronic.com/product/pcf8574-i2c-backpack-module/ "smartCard-inline")  I removed R3 and R4 from the circuit, then supplied the LCD with 5V.
+
+Those two resistors are the i2c pull up circuit, but since the INA219 already has those, they are not needed in duplicate. That allows us to supply the LCD with the necessary 5V and the rest of the circuit with 3V3.
+
+![20261221_003232.jpg](20261221_003232.jpg)
+
+Pinout:
+
+- i2c SDA GPIO 19 (green wire)
+- i2c SCL GPIO 20 (blue wire)
+- 3V3 for both the LCD display and INA219 sensor. That is the third pin on the right side from top to bottom, according to here [https://www.espboards.dev/esp32/esp32-c6-super-mini/](https://www.espboards.dev/esp32/esp32-c6-super-mini/ "smartCard-inline")
+- GND for the same peripherals cited above. That is the second pin from top to bottom to the right side.
+
+Interesting detail: in some ESP32 boards the pin functions are configurable (e.g i2c, SPI, i2s). It is the case of the ESP32-C6 Super Mini I am using. I randomly choose GPIO’s 19 and 20 for i2c, just because they are not “loose” in the midle of other pins. They are both right beside the 3V3 and GND pins.
+
+Another detail (see picture below): this sensor is a high-side one, meaning it interrupts the (+) wire to read current. In order to read voltage as well (if you need that), it needs to share its GND with the circuit being measured.
+
+My solution to that was to solder a wire to the board’s back plane (GND plane) and connect it to the load’s GND.
+
+![20261220_234844.jpg](20261220_234844.jpg)
+
+## Firmware
+
+Arduino IDE libraries:
+
+- Adafruit\_INA219.h and LiquidCrystal\_I2C.h, installed from within the software.
+
+I had thinkered with INA219 and ESP32 before, here [https://github.com/FritzenLab/INA219-current-measurement-chip](https://github.com/FritzenLab/INA219-current-measurement-chip "smartCard-inline")
+
+I configured the ESP32 timer interrupt for 1 uS. I then do 10,000 counts to get to 10 mS each “tick”. My INA219 is read every 10 mS and the display is updated every 300 mS:
+
+```
+volatile const unsigned long displayTiming = 30; // 30 x 10 mS
+```
+
+## Software
+
+No external software was used for this project, only Arduino IDE for desktop.
+
+## Building details
+
+The INA219 breakout board i2c address is 0x40, according to here [https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/](https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/ "smartCard-inline")  . I2C LCD' address is 0x3D according to this reference [https://c2.staticflickr.com/8/7686/27213549344\_0984806d57\_o.jpg](https://c2.staticflickr.com/8/7686/27213549344_0984806d57_o.jpg "‌") but PCF8574AT’s datasheet says Write-Read 44h-45h [https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf](https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf "‌")
+
+## Testing details
+
+If you don’t see anything on screen (everything dark or bright), adjust (rotate) the small potentiometer in the back of the LCD display backpack.
+
+I used a 5V USB power supply and two 620 Ohm resistors in parallel. That divides up to 310 Ohm, so in 5V I expect 16,12 mA. The image below shows the real test, 4.85V and 15.64 mA. That calculates exactly to 30 Ohm.
+
+![20261221_000928.jpg](20261221_000928.jpg)
+
+## References
+
+_TODO_
+
+---
+
+## License
+
+This project is provided for educational and personal use.
+
+If you use or adapt it, a reference is always appreciated.
+
+## Author
+
+**Clóvis Fritzen**
+[Linkedin](https://www.linkedin.com/in/clovis-fritzen-5a841220/)
