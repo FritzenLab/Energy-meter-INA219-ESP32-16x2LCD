@@ -62,7 +62,9 @@ No external software was used for this project, only Arduino IDE for desktop.
 
 ## Building details
 
-The INA219 breakout board i2c address is 0x40, according to here [https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/](https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/ "smartCard-inline")  . I2C LCD' address is 0x3D according to this reference [https://c2.staticflickr.com/8/7686/27213549344\_0984806d57\_o.jpg](https://c2.staticflickr.com/8/7686/27213549344_0984806d57_o.jpg "‌") but PCF8574AT’s datasheet says Write-Read 44h-45h [https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf](https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf "‌")
+The INA219 breakout board i2c address is 0x40, according to here [https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/](https://whatibroke.com/2019/08/10/change-i2c-address-of-ina219/ "smartCard-inline")  .
+
+I2C LCD address is 0x3D according to this reference [https://c2.staticflickr.com/8/7686/27213549344\_0984806d57\_o.jpg](https://c2.staticflickr.com/8/7686/27213549344_0984806d57_o.jpg "‌") .
 
 ## Testing details
 
@@ -74,7 +76,7 @@ I used a 5V USB power supply and two 620 Ohm resistors in parallel. That divides
 
 ## References
 
-_TODO_
+This is something similar (you can get other ideas from): [https://www.instructables.com/INA219-Arduino-Based-Wattmeter/](https://www.instructables.com/INA219-Arduino-Based-Wattmeter/ "smartCard-inline")
 
 ---
 
