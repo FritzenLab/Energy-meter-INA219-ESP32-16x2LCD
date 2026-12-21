@@ -1,27 +1,40 @@
 
 // INA219 sensor reference https://github.com/FritzenLab/INA219-current-measurement-chip
 // and: https://www.makerhero.com/blog/medindo-corrente-e-tensao-modulo-ina219/
+// DHT11 sensor info https://fritzenlab.com.br/2026/01/14/sensor-dht11-com-esp32-s2-franzininho/
 #include <Wire.h>
 #include <Adafruit_INA219.h>
 #include <LiquidCrystal_I2C.h>
+#define LED_PIN 15
+#include "DHT.h"
+#define DHTPIN 18    // Digital pin connected to the DHT sensor
+#define DHTTYPE DHT11   // DHT 11
+
 Adafruit_INA219 ina219;
 LiquidCrystal_I2C lcd(0x3D,16,2);  // set the LCD address to 0x3D for a 16 chars and 2 line display
-#define LED_PIN 15
+DHT dht(DHTPIN, DHTTYPE);
 
 volatile float shuntvoltage = 0.0;
 volatile float busvoltage = 0.0;
 volatile float current_mA = 0.0;
 volatile float loadvoltage = 0.0;
 volatile float power_mW = 0.0;
+volatile float temperature = 0.0;
+volatile float humidity = 0.0;
 unsigned long ledTiming = 20;
 volatile float smoothCurrent = 0.0;
 volatile float smoothVoltage = 0.0;
 volatile float smoothPower = 0.0;
+volatile float smoothTemp = 0.0;
+volatile float smoothHum = 0.0;
 volatile bool allowReadSensors = false;
 volatile unsigned long ledBlink = 0;
 volatile unsigned long updateDisplayCounter = 0;
+volatile unsigned long temperatureCounter = 0;
 volatile bool ledStatus = false;
+volatile bool convertTemperature = false;
 volatile const unsigned long displayTiming = 30; // 30 x 10 mS
+volatile int alternateShow = 0;
 
 class MovingAverage {
   private:
@@ -29,6 +42,7 @@ class MovingAverage {
     float *_readings;
     int _readIndex = 0;
     float _total = 0.0;
+    bool _initialized = false;
 
   public:
     int size() { return _numReadings; }
@@ -43,6 +57,14 @@ class MovingAverage {
     }
 
     float update(float newValue) {
+      if (!_initialized) {
+          for (int i = 0; i < _numReadings; i++) {
+              _readings[i] = newValue;}
+
+          _total = newValue * _numReadings;
+          _initialized = true;
+          return newValue;
+      }
       _total -= _readings[_readIndex];
       _readings[_readIndex] = newValue;
       _total += newValue;
@@ -54,6 +76,9 @@ class MovingAverage {
 
 MovingAverage currentFunction(5);
 MovingAverage voltageFunction(5);
+MovingAverage powerFunction(5);
+MovingAverage tempFunction(5);
+MovingAverage humidityFunction(5);
 
 hw_timer_t *timer0 = NULL;
 
@@ -76,10 +101,13 @@ void setup() {
     delay(10);
     ina219.begin();    
   }
+ 
   lcd.init();
   lcd.clear();         
   lcd.backlight(); // Make sure backlight is on
-}
+
+  dht.begin();
+  }
 void loop() {
   if (ledBlink >= ledTiming) {
     ledBlink = 0;
@@ -92,6 +120,12 @@ void loop() {
 void readSensor(){
   if(allowReadSensors == true){
     allowReadSensors = false;
+    temperatureCounter++;
+    if(temperatureCounter >= 500){
+      temperatureCounter = 0;
+      convertTemperature = true;      
+    }
+    
 
     shuntvoltage = ina219.getShuntVoltage_mV();
     busvoltage = ina219.getBusVoltage_V();
@@ -101,7 +135,27 @@ void readSensor(){
     
     smoothCurrent = currentFunction.update(current_mA);
     smoothVoltage = voltageFunction.update(busvoltage);
-    smoothPower = smoothCurrent * smoothVoltage;
+    smoothPower = powerFunction.update(power_mW);
+  }
+  if(convertTemperature == true){
+    convertTemperature = false;
+    temperature = dht.readTemperature();
+    humidity = dht.readHumidity();
+    if (isnan(temperature) || isnan(humidity)) {
+      smoothTemp = 0.0;
+      smoothHum = 0.0;
+      return;
+    }else{
+      smoothTemp = tempFunction.update(temperature);
+      smoothHum = humidityFunction.update(humidity);
+    }
+    if(alternateShow == 0){
+      alternateShow = 1;
+    }else{
+      alternateShow = 0;
+    }
+    
+    
   }
   
 }
@@ -109,15 +163,26 @@ void updateDisplay(){
   if(updateDisplayCounter >= displayTiming){
     updateDisplayCounter = 0;
 
-    lcd.clear();
-    lcd.setCursor(0,0);   //Set cursor to character 2 on line 0
-    lcd.print("V:");
-    lcd.setCursor(3, 0); // Set cursor to character 3 on line 0
-    lcd.print(smoothVoltage);
-    lcd.setCursor(0,1);   //Set cursor to character 0 on line 1
-    lcd.print("I:");
-    lcd.setCursor(3, 1); // Set cursor to character 3 on line 1
-    lcd.print(smoothCurrent);
+    char line[17];  // 16 columns + '\0'
+
+    // snprintf: https://en.cppreference.com/w/c/io/fprintf
+    // "%5.2f" = at least 5 characters wide, 2 decimals, padded with spaces on the left
+    snprintf(line, sizeof(line), "%5.2fV,%7.2fmA", smoothVoltage, smoothCurrent);
+    // setCursor: https://github.com/johnrickman/LiquidCrystal_I2C/blob/master/LiquidCrystal_I2C.cpp
+    lcd.setCursor(0, 0);
+    lcd.print(line);
+
+    // \xDF is the degree symbol in the common (A00) HD44780 character ROM:
+    // https://www.sparkfun.com/datasheets/LCD/HD44780.pdf
+    // The string is split so the compiler doesn't read "\xDFC" as one hex value
+    if(alternateShow == 0){
+      snprintf(line, sizeof(line), "%7.1fmW%5.1f\xDF" "C", smoothPower, smoothTemp);
+    }else{
+      snprintf(line, sizeof(line), "%7.1fmW%4.0f%%" "RH", smoothPower, smoothHum);
+    }
+    
+    lcd.setCursor(0, 1);
+    lcd.print(line);
 
   }
 }

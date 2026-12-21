@@ -4,11 +4,15 @@
 
 This is a DC power monitor, featuring an INA219 current/voltage monitor IC. It features a 16x2 LCD display with i2c backpack (PCF8574AT) and an ESP32-C6 Super Mini Wi-Fi board.
 
+Screen shows current, voltage, power and environment temperature (from an external DHT11 sensor).
+
 Important initial concept: this INA219 chip is a high-side one. It means that its “VIN+” pin has to be connected straight to your power supply “+” pole. Then its “VIN-” pin goes to the load you want to measure. Look at the diagram I made below.
 
 ![how-to-connect-it.png](how-to-connect-it.png)
 
-![20261220_235010.jpg](20261220_235010.jpg)
+‌
+
+![20261221_170655.jpg](20261221_170655.jpg)
 
 ## Necessary materials and software
 
@@ -16,6 +20,7 @@ Important initial concept: this INA219 chip is a high-side one. It means that it
 - ESP32 board. Virtually any one will do, but I am using the ESP32-C6 Super Mini I bought on Aliexpress.
 - 16x2 LCD display with PCF8574AT i2c backpack.
 - INA219 power meter board.
+- DHT11 temperature and humidity sensor
 
 ## Schematic diagram and assembly
 
@@ -31,6 +36,7 @@ Pinout:
 
 - i2c SDA GPIO 19 (green wire)
 - i2c SCL GPIO 20 (blue wire)
+- GPIO 18 for DHT11 temperature sensor [https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf "‌")
 - 3V3 for both the LCD display and INA219 sensor. That is the third pin on the right side from top to bottom, according to here [https://www.espboards.dev/esp32/esp32-c6-super-mini/](https://www.espboards.dev/esp32/esp32-c6-super-mini/ "smartCard-inline")
 - GND for the same peripherals cited above. That is the second pin from top to bottom to the right side.
 
@@ -42,11 +48,26 @@ My solution to that was to solder a wire to the board’s back plane (GND plane)
 
 ![20261220_234844.jpg](20261220_234844.jpg)
 
+DHT11 temperature and humidity sensor needs an external 4.7k Ohm pull-up resistor. That sits in between its 3V3 and signal pins.
+
 ## Firmware
 
 Arduino IDE libraries:
 
 - Adafruit\_INA219.h and LiquidCrystal\_I2C.h, installed from within the software.
+- OneWireNG for the DS18b20.
+
+Apparently the classic OneWire library does not work on these newer ESP32-C6. You may have to completely remove (rename does not work) the whole “onewire” folder from
+
+```
+C:\Users\YourUserName\Documents\Arduino\libraries
+```
+
+then in the Arduino IDE you have to update the “OneWireNG” library. Finally add this to the sketch and you are good to go:
+
+```
+#include <OneWire.h>
+```
 
 I had thinkered with INA219 and ESP32 before, here [https://github.com/FritzenLab/INA219-current-measurement-chip](https://github.com/FritzenLab/INA219-current-measurement-chip "smartCard-inline")
 
