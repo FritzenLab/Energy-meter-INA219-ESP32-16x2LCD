@@ -176,9 +176,9 @@ void updateDisplay(){
     // https://www.sparkfun.com/datasheets/LCD/HD44780.pdf
     // The string is split so the compiler doesn't read "\xDFC" as one hex value
     if(alternateShow == 0){
-      snprintf(line, sizeof(line), "%7.1fmW%5.1f\xDF" "C", smoothPower, smoothTemp);
+      snprintf(line, sizeof(line), "%7.1fmW%5.1f\xDF" "C", smoothPower, smoothTemp); // xDF is the character "º" for the display
     }else{
-      snprintf(line, sizeof(line), "%7.1fmW%4.0f%%" "RH ", smoothPower, smoothHum);
+      snprintf(line, sizeof(line), "%7.1fmW%4.0f%cRH", smoothPower, smoothHum, 0x25); // %c inserts a character, which in this case is 0x25 ("%" sign)
     }
     
     lcd.setCursor(0, 1);
