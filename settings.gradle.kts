@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "dc-meter-android-fritzenlab"
+rootProject.name = "Energy-meter-INA219-ESP32-16x2LCD"
 include(":app")

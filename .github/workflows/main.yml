@@ -4,15 +4,16 @@ on:
   push:
     branches: [ main, master ]
 
-defaults:
-  run:
-    working-directory: dc-meter-android-fritzenlab
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Inspect workspace
+        run: ls -la && ls -la Energy-meter-INA219-ESP32-16x2LCD || true
 
       - uses: actions/setup-java@v4
         with:
@@ -26,6 +27,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Ensure Gradle wrapper exists
+        working-directory: Energy-meter-INA219-ESP32-16x2LCD
         run: |
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9 --distribution-type bin
@@ -33,9 +35,10 @@ jobs:
           chmod +x ./gradlew
 
       - name: Assemble debug APK
+        working-directory: Energy-meter-INA219-ESP32-16x2LCD
         run: ./gradlew assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: dc-meter-apk
-          path: dc-meter-android-fritzenlab/app/build/outputs/apk/debug/app-debug.apk
+          path: Energy-meter-INA219-ESP32-16x2LCD/app/build/outputs/apk/debug/app-debug.apk
