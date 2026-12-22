@@ -81,7 +81,9 @@ volatile const unsigned long displayTiming = 30; // 30 x 10 mS
 
 ## Software
 
-No external software was used for this project, only Arduino IDE for desktop.
+I made a custom Android APP for this project, the first version is attached to this card and also saved on this repository. It is for now “side installed” on Android.
+
+No other external software was used for this project, only Arduino IDE for desktop.
 
 ## Building details
 
