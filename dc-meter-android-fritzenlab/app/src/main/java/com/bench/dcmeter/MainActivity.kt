@@ -31,8 +31,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
     }
 
-    companion object {
-        private const val LOGGER_HTML = """
+    private val LOGGER_HTML = """
 <!doctype html>
 <html>
 <head>
@@ -64,12 +63,12 @@ const ctx = chart.getContext("2d");
 function drawChart() {
   ctx.clearRect(0, 0, chart.width, chart.height);
   if (rows.length < 2) return;
-  const maxP = Math.max(...rows.map(r => r.p), 1);
+  const maxP = Math.max.apply(null, rows.map(function(r) { return r.p; }).concat([1]));
   ctx.beginPath();
-  rows.forEach((r, idx) => {
+  rows.forEach(function(r, idx) {
     const x = (idx / (rows.length - 1)) * chart.width;
     const y = chart.height - (r.p / maxP) * (chart.height - 20) - 10;
-    idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.strokeStyle = "#4ade80";
   ctx.lineWidth = 2;
@@ -81,9 +80,9 @@ async function poll() {
     const resp = await fetch(URL_ENDPOINT, { cache: "no-store" });
     const d = await resp.json();
     readout.textContent =
-      `V: ${d.v}V | I: ${d.i}mA | P: ${d.p}mW | T: ${d.t}C | RH: ${d.h}%`;
+      "V: " + d.v + "V | I: " + d.i + "mA | P: " + d.p + "mW | T: " + d.t + "C | RH: " + d.h + "%";
     if (recording) {
-      rows.push({ ts: Date.now(), ...d });
+      rows.push({ ts: Date.now(), v: d.v, i: d.i, p: d.p, t: d.t, h: d.h });
       drawChart();
     }
   } catch (err) {
@@ -91,7 +90,7 @@ async function poll() {
   }
 }
 
-playBtn.onclick = () => {
+playBtn.onclick = function() {
   rows = [];
   recording = true;
   playBtn.disabled = true;
@@ -100,25 +99,28 @@ playBtn.onclick = () => {
   timer = setInterval(poll, 500);
 };
 
-stopBtn.onclick = () => {
+stopBtn.onclick = function() {
   recording = false;
   clearInterval(timer);
   timer = null;
   playBtn.disabled = false;
   stopBtn.disabled = true;
   const sessions = JSON.parse(localStorage.getItem("dc_sessions") || "[]");
-  sessions.unshift({ id: new Date().toISOString(), rows });
+  const iso = new Date().toISOString();
+  sessions.unshift({ id: iso, rows: rows });
   localStorage.setItem("dc_sessions", JSON.stringify(sessions));
   renderSessions();
 };
 
 function downloadCsv(session) {
   const header = "timestamp_ms,voltage_v,current_ma,power_mw,temp_c,hum_pct";
-  const lines = session.rows.map(r => `${r.ts},${r.v},${r.i},${r.p},${r.t},${r.h}`);
-  const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv" });
+  const lines = session.rows.map(function(r) {
+    return r.ts + "," + r.v + "," + r.i + "," + r.p + "," + r.t + "," + r.h;
+  });
+  const blob = new Blob([[header].concat(lines).join("\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `dc_session_${session.id.slice(0, 19)}.csv`;
+  a.download = "dc_session_" + session.id.slice(0, 19) + ".csv";
   a.click();
 }
 
@@ -126,13 +128,13 @@ function renderSessions() {
   const sessions = JSON.parse(localStorage.getItem("dc_sessions") || "[]");
   const container = document.getElementById("sessions");
   container.innerHTML = "";
-  sessions.forEach((s, idx) => {
+  sessions.forEach(function(s, idx) {
     const div = document.createElement("div");
     div.className = "card";
-    div.textContent = `#${sessions.length - idx} ${s.id.slice(0, 19)} (${s.rows.length} pts) `;
+    div.textContent = "#" + (sessions.length - idx) + " " + s.id.slice(0, 19) + " (" + s.rows.length + " pts) ";
     const btn = document.createElement("button");
     btn.textContent = "CSV";
-    btn.onclick = () => downloadCsv(s);
+    btn.onclick = function() { downloadCsv(s); };
     div.appendChild(btn);
     container.appendChild(div);
   });
@@ -142,6 +144,5 @@ renderSessions();
 </script>
 </body>
 </html>
-"""
-    }
+""".trimIndent()
 }
