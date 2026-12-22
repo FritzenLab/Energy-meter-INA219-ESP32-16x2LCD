@@ -35,6 +35,18 @@ volatile bool ledStatus = false;
 volatile bool convertTemperature = false;
 volatile const unsigned long displayTiming = 30; // 30 x 10 mS
 volatile int alternateShow = 0;
+volatile bool showAsterisk = false;
+
+byte myAsterisk[] = {
+  0x04,
+  0x15,
+  0x0A,
+  0x04,
+  0x0A,
+  0x15,
+  0x04,
+  0x00
+};
 
 class MovingAverage {
   private:
@@ -105,6 +117,7 @@ void setup() {
   lcd.init();
   lcd.clear();         
   lcd.backlight(); // Make sure backlight is on
+  lcd.createChar(1, myAsterisk); //registered in slot 1
 
   dht.begin();
   }
@@ -167,18 +180,21 @@ void updateDisplay(){
 
     // snprintf: https://en.cppreference.com/w/c/io/fprintf
     // "%5.2f" = at least 5 characters wide, 2 decimals, padded with spaces on the left
-    snprintf(line, sizeof(line), "%5.2fV,%7.2fmA", smoothVoltage, smoothCurrent);
+    snprintf(line, sizeof(line), "%5.2fV \x7E %.2fmA", smoothVoltage, smoothCurrent);
     // setCursor: https://github.com/johnrickman/LiquidCrystal_I2C/blob/master/LiquidCrystal_I2C.cpp
     lcd.setCursor(0, 0);    
     lcd.print(line);
+    // Control asterisk animation
+    showAsterisk = !showAsterisk;
 
     // \xDF is the degree symbol in the common (A00) HD44780 character ROM:
     // https://www.sparkfun.com/datasheets/LCD/HD44780.pdf
     // The string is split so the compiler doesn't read "\xDFC" as one hex value
     if(alternateShow == 0){
-      snprintf(line, sizeof(line), "%7.1fmW%5.1f\xDF" "C", smoothPower, smoothTemp); // xDF is the character "º" for the display
+      snprintf(line, sizeof(line), "%c%5.0fmW %5.1 f\xDF" "C", showAsterisk ? 0x01 : ' ', smoothPower, smoothTemp); // xDF is the character "º" for the display
     }else{
-      snprintf(line, sizeof(line), "%7.1fmW%4.0f%cRH", smoothPower, smoothHum, 0x25); // %c inserts a character, which in this case is 0x25 ("%" sign)
+      //snprintf(line, sizeof(line), "%8.1fmW%4.0f%cRH", smoothPower, smoothHum, 0x25); // %c inserts a character, which in this case is 0x25 ("%" sign)
+      snprintf(line, sizeof(line), "%c%5.0fmW%4.0f%c RH", showAsterisk ? 0x01 : ' ', smoothPower, smoothHum, 0x25);
     }
     
     lcd.setCursor(0, 1);
