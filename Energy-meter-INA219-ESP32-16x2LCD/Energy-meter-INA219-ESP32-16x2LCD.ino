@@ -180,10 +180,13 @@ void updateDisplay(){
 
     // snprintf: https://en.cppreference.com/w/c/io/fprintf
     // "%5.2f" = at least 5 characters wide, 2 decimals, padded with spaces on the left
-    snprintf(line, sizeof(line), "%5.2fV \x7E %.2fmA", smoothVoltage, smoothCurrent);
+    snprintf(line, sizeof(line), "%5.2fV %.2fmA", smoothVoltage, smoothCurrent);
     // setCursor: https://github.com/johnrickman/LiquidCrystal_I2C/blob/master/LiquidCrystal_I2C.cpp
     lcd.setCursor(0, 0);    
     lcd.print(line);
+    for (int i = strlen(line); i < 16; i++) {
+      lcd.print(' ');
+    }
     // Control asterisk animation
     showAsterisk = !showAsterisk;
 
@@ -198,7 +201,11 @@ void updateDisplay(){
     }
     
     lcd.setCursor(0, 1);
-    lcd.print(line);
+    lcd.print(line);    
+
+    for (int i = strlen(line); i < 16; i++) {
+      lcd.print(' ');
+    }
 
   }
 }
