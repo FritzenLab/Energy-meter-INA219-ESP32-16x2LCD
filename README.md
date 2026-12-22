@@ -4,7 +4,7 @@
 
 This is a DC power monitor, featuring an INA219 current/voltage monitor IC. It features a 16x2 LCD display with i2c backpack (PCF8574AT) and an ESP32-C6 Super Mini Wi-Fi board.
 
-Screen shows current, voltage, power and environment temperature (from an external DHT11 sensor).
+Screen shows current, voltage, power and environment temperature + humidity (from an external DHT11 sensor).
 
 Important initial concept: this INA219 chip is a high-side one. It means that its “VIN+” pin has to be connected straight to your power supply “+” pole. Then its “VIN-” pin goes to the load you want to measure. Look at the diagram I made below.
 
@@ -13,6 +13,8 @@ Important initial concept: this INA219 chip is a high-side one. It means that it
 ‌
 
 ![20261221_170655.jpg](20261221_170655.jpg)
+
+So its limits are: 3.2 A max, since its internal shunt resistor is 0.1 Ohm and its max reading voltage range is +/- 320 mV. Also its maximum reading voltage 26 Vdc.
 
 ## Necessary materials and software
 
