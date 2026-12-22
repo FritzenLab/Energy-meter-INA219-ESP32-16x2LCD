@@ -32,7 +32,7 @@ jobs:
 
       - name: Assemble debug APK
         working-directory: dc-meter-android-fritzenlab
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --console=plain --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
