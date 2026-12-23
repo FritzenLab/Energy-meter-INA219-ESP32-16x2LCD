@@ -42,6 +42,8 @@ volatile bool convertTemperature = false;
 volatile const unsigned long displayTiming = 30;  // 30 x 10 mS
 volatile int alternateShow = 0;
 volatile bool showAsterisk = false;
+char* currentUnit = "mA";
+char* powerUnit = "mW";
 
 byte myAsterisk[] = {
   0x04,
@@ -203,7 +205,21 @@ void updateDisplay() {
 
     char line[17];  // 16 columns + '\0'
 
-    snprintf(line, sizeof(line), "%5.2fV %.2fmA", smoothVoltage, smoothCurrent);
+    float displayCurrent = smoothCurrent;
+
+    currentUnit = "mA";
+    if (smoothCurrent > 999.9) {
+        displayCurrent /= 1000.0;
+        currentUnit = "A";
+    }
+    float displayPower = smoothPower;
+    powerUnit = "mW";
+    if (smoothPower > 999.9) {
+        displayPower /= 1000.0;
+        powerUnit = "W";
+    }
+
+    snprintf(line, sizeof(line), "%5.2fV %5.1f%s", smoothVoltage, displayCurrent, currentUnit);
     lcd.setCursor(0, 0);
     lcd.print(line);
     for (int i = strlen(line); i < 16; i++) {
@@ -211,11 +227,15 @@ void updateDisplay() {
     }
 
     showAsterisk = !showAsterisk;
-
+    
     if (alternateShow == 0) {
-      snprintf(line, sizeof(line), "%c%5.0fmW %5.1f\xDF" "C", showAsterisk ? 0x01 : ' ', smoothPower, smoothTemp);
+    snprintf(line, sizeof(line), "%c%5.0f%s %4.1f\xDF" "C",
+             showAsterisk ? 0x01 : ' ',
+             displayPower, powerUnit, smoothTemp);
     } else {
-      snprintf(line, sizeof(line), "%c%5.0fmW%4.0f%c RH", showAsterisk ? 0x01 : ' ', smoothPower, smoothHum, 0x25);
+        snprintf(line, sizeof(line), "%c%5.0f%s%4.0f%c" "RH",
+                showAsterisk ? 0x01 : ' ',
+                displayPower, powerUnit, smoothHum, 0x25);
     }
 
     lcd.setCursor(0, 1);
