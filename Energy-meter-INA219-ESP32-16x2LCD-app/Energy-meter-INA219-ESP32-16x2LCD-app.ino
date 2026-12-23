@@ -13,7 +13,7 @@
 #define DHTTYPE DHT11  // DHT 11
 
 const char* AP_SSID = "DC-Meter-C6";
-const char* AP_PASS = "99143304";
+const char* AP_PASS = "";
 
 Adafruit_INA219 ina219;
 LiquidCrystal_I2C lcd(0x3D, 16, 2);  // set the LCD address to 0x3D for a 16 chars and 2 line display
