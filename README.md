@@ -16,6 +16,16 @@ Important initial concept: this INA219 chip is a high-side one. It means that it
 
 So its limits are: 3.2 A max, since its internal shunt resistor is 0.1 Ohm and its max reading voltage range is +/- 320 mV. Also its maximum reading voltage 26 Vdc.
 
+For step size, in terms of current at gain PGA “/8”, the INA219 can read steps of around 78 uV. That means 320 mV divided by 4096 (12 bit AD resolution). In 3.2 A it means steps of 0.78 mA.
+
+Regarding voltage readings, datasheet says 4 mV per step. Calculating it by myself, dividing its maximum allowed voltage (26 V) by 4096 (12 bit resolution), one gets 6.3 mV.
+
+Those two figures (0.78 mA and 6.3 mV) would get you a power measurement step of 4.9 uW. But INA219’s datasheet states that its power measurement resolution is 20 * 0.78 mA, so around 15.6 mW.
+
+That means that for example for 3.3V and 4.72 mA you are dangerously close to the component’s resolution/step. So my recommendation is to not mess with sub-couple-dozen-miliamps currents.
+
+The figures above are all from the INA219 datasheet: [https://www.ti.com/lit/ds/symlink/ina219.pdf](https://www.ti.com/lit/ds/symlink/ina219.pdf "‌")
+
 ![20261222_220912.jpg](20261222_220912.jpg)
 
 ## Necessary materials and software
@@ -40,8 +50,9 @@ Pinout:
 
 - i2c SDA GPIO 19 (green wire)
 - i2c SCL GPIO 20 (blue wire)
-- GPIO 18 for DHT11 temperature sensor [https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf "‌")
-- 3V3 for both the LCD display and INA219 sensor. That is the third pin on the right side from top to bottom, according to here [https://www.espboards.dev/esp32/esp32-c6-super-mini/](https://www.espboards.dev/esp32/esp32-c6-super-mini/ "smartCard-inline")
+- GPIO 18 for DHT11 temperature sensor  [https://www.mouser.com/datasheet/2/758/DHT11-Technical-Data-Sheet-Translated-Version-1143054.pdf](https://www.mouser.com/datasheet/2/758/DHT11-Technical-Data-Sheet-Translated-Version-1143054.pdf "‌")
+- 3V3 for INA219 sensor and DHT11. That is the third pin on the right side from top to bottom, according to here [https://www.espboards.dev/esp32/esp32-c6-super-mini/](https://www.espboards.dev/esp32/esp32-c6-super-mini/ "smartCard-inline")
+- 5V for the LCD display
 - GND for the same peripherals cited above. That is the second pin from top to bottom to the right side.
 
 Interesting detail: in some ESP32 boards the pin functions are configurable (e.g i2c, SPI, i2s). It is the case of the ESP32-C6 Super Mini I am using. I randomly choose GPIO’s 19 and 20 for i2c, just because they are not “loose” in the midle of other pins. They are both right beside the 3V3 and GND pins.
@@ -59,7 +70,7 @@ DHT11 temperature and humidity sensor needs an external 4.7k Ohm pull-up resisto
 Arduino IDE libraries:
 
 - Adafruit\_INA219.h and LiquidCrystal\_I2C.h, installed from within the software.
-- OneWireNG for the DS18b20.
+- DHT sensor library from Adafruit
 
 Apparently the classic OneWire library does not work on these newer ESP32-C6. You may have to completely remove (rename does not work) the whole “onewire” folder from
 
@@ -83,7 +94,7 @@ volatile const unsigned long displayTiming = 30; // 30 x 10 mS
 
 ## Software
 
-I made a custom Android APP for this project, the first version is attached to this card and also saved on this repository. It is for now “side installed” on Android.
+I made a custom Android APP for this project, the first version is saved on this repository. It is for now “side installed” on Android.
 
 No other external software was used for this project, only Arduino IDE for desktop.
 
@@ -108,13 +119,13 @@ I can instead extend pins GPIO 12 and 13 to an external micro-USB connector (tha
 
 If you don’t see anything on screen (everything dark or bright), adjust (rotate) the small potentiometer in the back of the LCD display backpack.
 
-I used a 5V USB power supply and two 620 Ohm resistors in parallel. That divides up to 310 Ohm, so in 5V I expect 16,12 mA. The image below shows the real test, 4.85V and 15.64 mA. That calculates exactly to 30 Ohm.
+I used a 5V USB power supply and two 620 Ohm resistors in parallel. That divides up to 310 Ohm, so in 5V I expect 16,12 mA. The image below shows the real test, 4.85V and 15.64 mA. That calculates exactly to 310 Ohm.
 
 ![20261221_000928.jpg](20261221_000928.jpg)
 
-Second test, held in 12/22/2026: I observed the battery current of this project [https://github.com/clovisf/Binary_thermometer_v2](https://github.com/clovisf/Binary_thermometer_v2 "smartCard-inline") . One key difference from that project on GitHub is that now I am using a 3.7 V 160 mAh LiPo battery, coulpled with a TP4056 charger. The charger’s Rprog was 1k Ohm, but it is now 16k4 Ohm (2 * 8k2 Ohm). That allows for a safe battery charging current of 0.5C.
+Second test, held in 12/22/2026: I observed the battery current of this project [https://github.com/clovisf/Binary_thermometer_v2](https://github.com/clovisf/Binary_thermometer_v2 "smartCard-inline") . I was obtaining around 200-300 mA, what proves to be dangerous to a 160 mAh LiPo batttery.
 
-‌
+The charger’s (TP4056) Rprog was 1k Ohm, but it is now 16k4 Ohm (2 * 8k2 Ohm). That allows for a safe battery charging current of 0.5C.
 
 ## References
 
