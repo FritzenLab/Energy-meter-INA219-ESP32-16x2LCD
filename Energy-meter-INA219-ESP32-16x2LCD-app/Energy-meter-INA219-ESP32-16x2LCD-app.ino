@@ -177,7 +177,8 @@ void readSensor() {
 
     smoothCurrent = currentFunction.update(current_mA);
     smoothVoltage = voltageFunction.update(busvoltage);
-    smoothPower = powerFunction.update(power_mW);
+    //smoothPower = powerFunction.update(power_mW); // You could do this, but it has a much smaller resolution
+    smoothPower = smoothVoltage * smoothCurrent; // Voltage and current straight from the INA219 gives us higher resolution power
   }
 
   if (convertTemperature == true) {
