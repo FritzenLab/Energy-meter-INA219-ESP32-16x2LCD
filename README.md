@@ -16,6 +16,8 @@ Important initial concept: this INA219 chip is a high-side one. It means that it
 
 So its limits are: 3.2 A max, since its internal shunt resistor is 0.1 Ohm and its max reading voltage range is +/- 320 mV. Also its maximum reading voltage 26 Vdc.
 
+![20261222_220912.jpg](20261222_220912.jpg)
+
 ## Necessary materials and software
 
 - Arduino IDE (I am using version 2.3.11)
@@ -91,6 +93,17 @@ The INA219 breakout board i2c address is 0x40, according to here [https://whatib
 
 I2C LCD address is 0x3D according to this reference [https://c2.staticflickr.com/8/7686/27213549344\_0984806d57\_o.jpg](https://c2.staticflickr.com/8/7686/27213549344_0984806d57_o.jpg "‌") .
 
+I put the project in a plastic box/food container with a lid. Luckly the ESP32-C6 Super Mini USB pins are extensible, meaning I don’t need to plug an USB-C cable directly into the board for programming.
+
+I can instead extend pins GPIO 12 and 13 to an external micro-USB connector (that’s what I had in hand right now):
+
+- GPIO12 (USB_D−): Data minus (green wire)
+- GPIO13 (USB_D+): Data plus (blue wire)
+- Vbus: Super Mini board’s 5V pin
+- GND: Super Mini board’s GND
+
+![20261222_220848.jpg](20261222_220848.jpg)
+
 ## Testing details
 
 If you don’t see anything on screen (everything dark or bright), adjust (rotate) the small potentiometer in the back of the LCD display backpack.
@@ -98,6 +111,10 @@ If you don’t see anything on screen (everything dark or bright), adjust (rotat
 I used a 5V USB power supply and two 620 Ohm resistors in parallel. That divides up to 310 Ohm, so in 5V I expect 16,12 mA. The image below shows the real test, 4.85V and 15.64 mA. That calculates exactly to 30 Ohm.
 
 ![20261221_000928.jpg](20261221_000928.jpg)
+
+Second test, held in 12/22/2026: I observed the battery current of this project [https://github.com/clovisf/Binary_thermometer_v2](https://github.com/clovisf/Binary_thermometer_v2 "smartCard-inline") . One key difference from that project on GitHub is that now I am using a 3.7 V 160 mAh LiPo battery, coulpled with a TP4056 charger. The charger’s Rprog was 1k Ohm, but it is now 16k4 Ohm (2 * 8k2 Ohm). That allows for a safe battery charging current of 0.5C.
+
+‌
 
 ## References
 

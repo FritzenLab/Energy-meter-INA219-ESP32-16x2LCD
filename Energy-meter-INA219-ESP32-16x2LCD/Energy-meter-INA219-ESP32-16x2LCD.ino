@@ -86,11 +86,11 @@ class MovingAverage {
     }
 };
 
-MovingAverage currentFunction(5);
-MovingAverage voltageFunction(5);
-MovingAverage powerFunction(5);
-MovingAverage tempFunction(5);
-MovingAverage humidityFunction(5);
+MovingAverage currentFunction(15);
+MovingAverage voltageFunction(15);
+MovingAverage powerFunction(15);
+MovingAverage tempFunction(15);
+MovingAverage humidityFunction(15);
 
 hw_timer_t *timer0 = NULL;
 
