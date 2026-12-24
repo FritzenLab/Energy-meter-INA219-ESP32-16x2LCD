@@ -11,6 +11,7 @@
 #define LED_PIN 15
 #define DHTPIN 18      // Digital pin connected to the DHT sensor
 #define DHTTYPE DHT11  // DHT 11
+#define PushButtonPin 14 
 
 const char* AP_SSID = "DC-Meter-C6";
 const char* AP_PASS = "";
@@ -44,6 +45,14 @@ volatile int alternateShow = 0;
 volatile bool showAsterisk = false;
 char* currentUnit = "mA";
 char* powerUnit = "mW";
+char* energyUnit = "mWh";
+bool buttonStatus = false;
+bool controlStatus = false;
+double energy = 0.0;
+// Energy calculation variables
+double previousPower = 0.0;
+unsigned long previousMillis = 0;
+bool energyFirstSample = false;
 
 byte myAsterisk[] = {
   0x04,
@@ -125,7 +134,7 @@ void handleTelemetry() {
 
 void setup() {
   pinMode(LED_PIN, OUTPUT);
-
+  pinMode(PushButtonPin, INPUT_PULLUP);
   timer0 = timerBegin(1000000);        // 1 MHz (1 tick = 1 µs)
   timerAttachInterrupt(timer0, &onTimer);
   timerAlarm(timer0, 10000, true, 0);  // 10,000 µs = 10 ms, auto-reload
@@ -148,6 +157,7 @@ void setup() {
 
   server.on("/telemetry", handleTelemetry);
   server.begin();
+  Serial.begin(115200);
 }
 
 void loop() {
@@ -158,8 +168,15 @@ void loop() {
     ledStatus = !ledStatus;
     digitalWrite(LED_PIN, ledStatus);
   }
+  buttonStatus = readPushButton();
+  if (buttonStatus) {
+  controlStatus = !controlStatus;
+  }
+  if (!controlStatus) {
+    resetEnergy();      
+  }  
   readSensor();
-  updateDisplay();
+  updateDisplay(controlStatus);
 }
 
 void readSensor() {
@@ -181,6 +198,8 @@ void readSensor() {
     smoothVoltage = voltageFunction.update(busvoltage);
     //smoothPower = powerFunction.update(power_mW); // You could do this, but it has a much smaller resolution
     smoothPower = smoothVoltage * smoothCurrent; // Voltage and current straight from the INA219 gives us higher resolution power
+    // Calculate energy using this new measurement
+    energy = calculateEnergy(controlStatus);    
   }
 
   if (convertTemperature == true) {
@@ -199,7 +218,7 @@ void readSensor() {
   }
 }
 
-void updateDisplay() {
+void updateDisplay(bool controlStatusAsterisk) {
   if (updateDisplayCounter >= displayTiming) {
     updateDisplayCounter = 0;
 
@@ -218,6 +237,14 @@ void updateDisplay() {
         displayPower /= 1000.0;
         powerUnit = "W";
     }
+    float displayEnergy = energy;
+    if (energy < 1.0) {
+        displayEnergy = energy * 1000.0;
+        energyUnit = "mWh";
+    } else {
+        displayEnergy = energy;
+        energyUnit = "Wh";
+    }
 
     snprintf(line, sizeof(line), "%5.2fV %5.1f%s", smoothVoltage, displayCurrent, currentUnit);
     lcd.setCursor(0, 0);
@@ -226,12 +253,17 @@ void updateDisplay() {
       lcd.print(' ');
     }
 
-    showAsterisk = !showAsterisk;
+    if(controlStatusAsterisk){
+      showAsterisk = !showAsterisk;
+    }else{
+      showAsterisk = false;
+    }
+    
     
     if (alternateShow == 0) {
     snprintf(line, sizeof(line), "%c%5.0f%s %4.1f\xDF" "C",
              showAsterisk ? 0x01 : ' ',
-             displayPower, powerUnit, smoothTemp);
+             displayEnergy, energyUnit, smoothTemp);
     } else {
         snprintf(line, sizeof(line), "%c%5.0f%s%4.0f%c" "RH",
                 showAsterisk ? 0x01 : ' ',
@@ -244,4 +276,61 @@ void updateDisplay() {
       lcd.print(' ');
     }
   }
+}
+bool readPushButton() {
+ static bool initialized = false;
+ static bool lastReading = HIGH;
+ static bool stableState = HIGH;
+ static unsigned long lastDebounceTime = 0;
+
+ bool reading = digitalRead(PushButtonPin);
+
+ if (!initialized) {
+  lastReading = reading;
+  stableState = reading;
+  lastDebounceTime = millis();
+  initialized = true;
+  return false;
+ }
+
+ if (reading != lastReading) {
+  lastDebounceTime = millis();
+ }
+
+ if (millis() - lastDebounceTime > 50) {
+  if (reading != stableState) {
+   stableState = reading;
+   if (stableState == LOW) {
+    lastReading = reading;
+    return true;
+   }
+  }
+ }
+
+ lastReading = reading;
+ return false;
+}
+double calculateEnergy(bool controlStatus) {
+  unsigned long now = millis();
+  if (controlStatus) {
+    // Ignore the first sample after START
+    if (energyFirstSample) {
+      previousPower = smoothPower;
+      previousMillis = now;
+      energyFirstSample = false;
+      return energy;
+    }
+    double elapsedSeconds = (now - previousMillis) / 1000.0;
+    double averagePower = (previousPower + smoothPower) / 2.0;
+    energy += (averagePower / 1000.0) * elapsedSeconds / 3600.0;
+  }
+  previousMillis = now;
+  previousPower = smoothPower;
+  return energy;
+}
+void resetEnergy() {
+  energy = 0.0;
+  previousMillis = millis();
+  previousPower = smoothPower;
+  energyFirstSample = true;
 }
