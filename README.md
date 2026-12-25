@@ -51,6 +51,7 @@ Pinout:
 - i2c SDA GPIO 19 (green wire)
 - i2c SCL GPIO 20 (blue wire)
 - GPIO 18 for DHT11 temperature sensor  [https://www.mouser.com/datasheet/2/758/DHT11-Technical-Data-Sheet-Translated-Version-1143054.pdf](https://www.mouser.com/datasheet/2/758/DHT11-Technical-Data-Sheet-Translated-Version-1143054.pdf "‌")
+- Push button (NO) on GPIO 14, with internal ESP32-C6 ull up (activates LOW).
 - 3V3 for INA219 sensor and DHT11. That is the third pin on the right side from top to bottom, according to here [https://www.espboards.dev/esp32/esp32-c6-super-mini/](https://www.espboards.dev/esp32/esp32-c6-super-mini/ "smartCard-inline")
 - 5V for the LCD display
 - GND for the same peripherals cited above. That is the second pin from top to bottom to the right side.
@@ -91,6 +92,11 @@ I configured the ESP32 timer interrupt for 1 uS. I then do 10,000 counts to get 
 ```
 volatile const unsigned long displayTiming = 30; // 30 x 10 mS
 ```
+
+In 12/25/2026 I added two functionalities:
+
+- Energy is now calculated always “up” (in mWh/Wh), regardless whether current is sourced or sank.
+- If the system goes out of power and comes back, the “testing/recording” state is preserved, as well as the energy value (in three minutes chunks). That means that in case of a power outage, you lose maximum three minutes of data.
 
 ## Software
 
